@@ -125,6 +125,15 @@ COPY --chmod=644 configuration/msf-configuration/scripts/db.sql .
 COPY --chmod=755 configuration/msf-configuration/scripts/init.sh /usr/local/bin/init.sh
 COPY --chmod=600 configuration/msf-configuration/conf/database.yml ${METASPLOIT_CONFIG}/metasploit-framework/config/
 
+## rusty-hog stage: newrelic/rusty-hog secret scanners (choctaw_hog, duroc_hog, ...)
+## built from source on the programming image so they link the final image's libs.
+FROM programming AS rusty-hog-builder
+
+ARG RUSTY_HOG_REV=9da595ad204f017cff576ffac5bce7f2bed1be2f
+
+COPY --chmod=755 configuration/scripts/build-rusty-hog.sh /tmp/build-rusty-hog.sh
+RUN RUSTY_HOG_REV="${RUSTY_HOG_REV}" /tmp/build-rusty-hog.sh /opt/rusty-hog
+
 ## Final stage: programming overlay, then the security/rebuild pass
 FROM metasploit AS final
 
@@ -168,6 +177,7 @@ RUN set -eux; \
 COPY --from=programming /usr/local /usr/local
 COPY --from=programming /opt/venv3 /opt/venv3
 COPY --from=programming /usr/local/go /home/go
+COPY --from=rusty-hog-builder /opt/rusty-hog/bin/ /usr/local/bin/
 
 RUN set -eux; \
     chmod +x /usr/local/bin/debian-apt-security.sh /usr/local/bin/pip-security-upgrade.sh; \
