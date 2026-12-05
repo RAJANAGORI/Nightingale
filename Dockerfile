@@ -107,10 +107,13 @@ RUN set -eux; \
     rm -f ${SHELLS}/python-install-modules.sh
 
 WORKDIR ${BINARIES}
+# binary/ holds launcher scripts only. Prebuilt ELF tools (xray, ttyd, findomain)
+# were removed: a later `rm` cannot drop them from the COPY layer, and xray
+# embedded golang.org/x/crypto v0.0.0-2021 (CVE-2024-45337). ttyd is built
+# below; findomain is installed in the final stage. .dockerignore blocks them.
 COPY binary/ ${BINARIES}
 
 RUN set -eux; \
-    rm -f ${BINARIES}/ttyd ${BINARIES}/xray ${BINARIES}/findomain; \
     chmod +x ${BINARIES}/*; \
     mv ${BINARIES}/* /usr/local/bin/
 
