@@ -71,7 +71,7 @@ RUN set -eux; \
             # Skip empty lines and comments
             [ -z "${package}" ] || echo "${package}" | grep -q '^#' && continue; \
             echo "Installing ${package}..."; \
-            pip3 install --no-cache-dir "${package}" 2>&1 || echo "Warning: ${package} installation failed"; \
+            "${VIRTUAL_ENV:-/opt/venv}/bin/pip" install --no-cache-dir "${package}" 2>&1 || echo "Warning: ${package} installation failed"; \
         done < REQUIREMENTS; \
     fi; \
     cd ..; \
@@ -82,8 +82,7 @@ RUN set -eux; \
     echo "Installing metagoofil..."; \
     cd metagoofil; \
     if [ -f requirements.txt ]; then \
-        python3 -m venv venv; \
-        # Install dependencies
+        # Install dependencies (pipx under the shared /opt/venv; no per-tool venv)
         while IFS= read -r package || [ -n "${package}" ]; do \
             # Skip empty lines and comments
             [ -z "${package}" ] || echo "${package}" | grep -q '^#' && continue; \
@@ -110,7 +109,8 @@ RUN set -eux; \
         /tmp/* \
         /var/tmp/* \
         /root/.cache/* \
-        /root/.local/pipx/.cache; \
+        /root/.local/pipx/.cache \
+        "${PIPX_HOME:-/opt/venv/pipx}/.cache"; \
     # Add tools to PATH
     if ! grep -q '/root/.local/bin' ~/.bashrc 2>/dev/null; then \
         echo 'export PATH="$PATH:/root/.local/bin"' >> ~/.bashrc; \

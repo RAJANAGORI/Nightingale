@@ -77,11 +77,12 @@ RUN set -eux; \
     cd Mobile-Security-Framework-MobSF; \
     # Make setup script executable
     chmod +x setup.sh; \
-    # Create virtual environment
-    python3 -m venv venv; \
+    # Use the shared /opt/venv; keep ./venv as a link for MobSF's own scripts
+    if [ -d venv ] && [ ! -L venv ]; then rm -rf venv; fi; \
+    ln -sfn "${VIRTUAL_ENV:-/opt/venv}" venv; \
     # Run setup script
     if [ -x setup.sh ]; then \
-        bash -c "source venv/bin/activate && ./setup.sh" || echo "Warning: MobSF setup encountered issues"; \
+        bash -c "source '${VIRTUAL_ENV:-/opt/venv}/bin/activate' && ./setup.sh" || echo "Warning: MobSF setup encountered issues"; \
     fi; \
     cd ..; \
     echo "MobSF installation completed"

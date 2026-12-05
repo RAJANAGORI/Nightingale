@@ -11,8 +11,15 @@
 # Note: We use set -eo pipefail (not -u) to allow checking for unset variables gracefully
 set -eo pipefail
 
-# Secure PATH
-export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+# Centralized virtual environment: every Python tool and library lives under
+# /opt/venv (pipx-managed CLIs in /opt/venv/pipx, entry points in /opt/venv/bin).
+readonly NIGHTINGALE_VENV="${VIRTUAL_ENV:-/opt/venv}"
+export VIRTUAL_ENV="${NIGHTINGALE_VENV}"
+export PIPX_HOME="${PIPX_HOME:-${NIGHTINGALE_VENV}/pipx}"
+export PIPX_BIN_DIR="${PIPX_BIN_DIR:-${NIGHTINGALE_VENV}/bin}"
+
+# Secure PATH (shared venv first so python3/pip/pipx resolve to it)
+export PATH="${NIGHTINGALE_VENV}/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 # Configuration
 readonly SCRIPT_NAME="$(basename "${0}")"
@@ -166,11 +173,13 @@ main() {
         if cd "${TOOLS_MOBILE_VAPT}/Mobile-Security-Framework-MobSF" 2>/dev/null; then
             if [[ -x setup.sh ]]; then
                 chmod +x setup.sh
-                log_info "Creating virtual environment..."
-                python3 -m venv venv
-                
+                log_info "Using shared virtual environment ${NIGHTINGALE_VENV}..."
+                # Keep ./venv as a link so MobSF's own scripts still find it
+                [[ -d venv && ! -L venv ]] && rm -rf venv
+                ln -sfn "${NIGHTINGALE_VENV}" venv
+
                 log_info "Installing MobSF..."
-                if bash -c "source venv/bin/activate && ./setup.sh" 2>&1 | tee -a "${LOG_FILE}"; then
+                if bash -c "source '${NIGHTINGALE_VENV}/bin/activate' && ./setup.sh" 2>&1 | tee -a "${LOG_FILE}"; then
                     log_success "✓ MobSF installed successfully"
                     successful_tools=$((successful_tools + 1))
                 else
@@ -411,10 +420,20 @@ main() {
     log_info ""
     log_info "Configuring environment..."
     
-    # Add pipx binaries to PATH
+    # Expose the shared venv (incl. pipx entry points) in interactive shells
+    if ! grep -q 'Nightingale shared venv' ~/.bashrc 2>/dev/null; then
+        {
+            echo ''
+            echo '# Nightingale shared venv'
+            echo "export VIRTUAL_ENV=\"${NIGHTINGALE_VENV}\""
+            echo "export PIPX_HOME=\"${PIPX_HOME}\" PIPX_BIN_DIR=\"${PIPX_BIN_DIR}\""
+            echo 'export PATH="$VIRTUAL_ENV/bin:$PATH"'
+        } >> ~/.bashrc
+        log_success "Added shared venv ${NIGHTINGALE_VENV} to PATH"
+    fi
+    # Legacy pipx location (images built before the shared venv)
     if ! grep -q '/root/.local/bin' ~/.bashrc 2>/dev/null; then
         echo 'export PATH="$PATH:/root/.local/bin"' >> ~/.bashrc
-        log_success "Added pipx binaries to PATH"
     fi
     
     # -------------------------------------------------------------------------
