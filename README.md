@@ -89,6 +89,7 @@ Nightingale introduces significant optimizations that deliver:
 #### **Docker Image Optimizations**
 
 - ✅ **Multi-stage ttyd build** - Separate builder stage saves 50-100MB
+- ✅ **rusty-hog secret scanners** - `choctaw_hog` (git), `duroc_hog` (files), `berkshire_hog` (S3), `essex_hog` (Confluence), `gottingen_hog` (JIRA), `ankamali_hog` (Google Drive), `hante_hog` (Slack), built from source
 - ✅ **Removed .git folders** - Clean clones save 200-500MB
 - ✅ **Build dependencies purged** - Removed gcc, make, cmake saves 200-300MB
 - ✅ **Aggressive cache cleanup** - Comprehensive cleanup saves 200-400MB
