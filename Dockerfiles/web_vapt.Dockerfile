@@ -131,7 +131,7 @@ RUN set -eux; \
     echo "Installing jwt_tool..."; \
     cd jwt_tool; \
     if [ -f requirements.txt ]; then \
-        pip3 install --no-cache-dir -r requirements.txt --break-system-packages || \
+        "${VIRTUAL_ENV:-/opt/venv}/bin/pip" install --no-cache-dir -r requirements.txt || \
         echo "Warning: jwt_tool dependencies failed"; \
     fi; \
     cd ..
@@ -174,8 +174,8 @@ RUN set -eux; \
     echo "Installing Ghauri..."; \
     cd ghauri; \
     if [ -f requirements.txt ]; then \
-        pip3 install --no-cache-dir -r requirements.txt --break-system-packages || true; \
-        pip3 install --no-cache-dir . --break-system-packages || \
+        "${VIRTUAL_ENV:-/opt/venv}/bin/pip" install --no-cache-dir -r requirements.txt || true; \
+        "${VIRTUAL_ENV:-/opt/venv}/bin/pip" install --no-cache-dir . || \
         echo "Warning: Ghauri installation failed"; \
     fi; \
     cd ..
@@ -204,7 +204,8 @@ RUN set -eux; \
         /tmp/* \
         /var/tmp/* \
         /root/.cache/* \
-        /root/.local/pipx/.cache; \
+        /root/.local/pipx/.cache \
+        "${PIPX_HOME:-/opt/venv/pipx}/.cache"; \
     # Add binaries to PATH
     if ! grep -q '/root/.local/bin' ~/.bashrc 2>/dev/null; then \
         echo 'export PATH="$PATH:/root/.local/bin"' >> ~/.bashrc; \

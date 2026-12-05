@@ -80,9 +80,13 @@ ENV TOOLS_WEB_VAPT=/home/tools_web_vapt \
     METASPLOIT_CONFIG=/home/metasploit_config \
     METASPLOIT_TOOL=/home/metasploit \
     SHELLS=/home/.shells \
-    GOPATH=/home/go
+    GOPATH=/home/go \
+    VIRTUAL_ENV=/opt/venv \
+    PIPX_HOME=/opt/venv/pipx \
+    PIPX_BIN_DIR=/opt/venv/bin
 
-ENV PATH="${PATH}:/home/.local/bin:${BINARIES}:/home/go/bin:${TOOLS_NETWORK_VAPT}/neo4j/bin"
+# /opt/venv is the single Python environment for every tool and script.
+ENV PATH="${VIRTUAL_ENV}/bin:${PATH}:/home/.local/bin:${BINARIES}:/home/go/bin:${TOOLS_NETWORK_VAPT}/neo4j/bin"
 
 COPY --from=web_vapt ${TOOLS_WEB_VAPT} ${TOOLS_WEB_VAPT}
 COPY --from=web_vapt ${GREP_PATTERNS} ${GREP_PATTERNS}
@@ -166,7 +170,7 @@ RUN set -eux; \
     find ${TOOLS_WEB_VAPT} ${TOOLS_OSINT} ${TOOLS_MOBILE_VAPT} ${TOOLS_NETWORK_VAPT} ${TOOLS_RED_TEAMING} ${TOOLS_FORENSICS} ${WORDLIST} -name ".git" -type d -exec rm -rf {} + 2>/dev/null || true;
 
 COPY --from=programming /usr/local /usr/local
-COPY --from=programming /opt/venv3 /opt/venv3
+COPY --from=programming /opt/venv /opt/venv
 COPY --from=programming /usr/local/go /home/go
 
 RUN set -eux; \
