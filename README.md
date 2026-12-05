@@ -94,6 +94,8 @@ Nightingale introduces significant optimizations that deliver:
 - ✅ **Aggressive cache cleanup** - Comprehensive cleanup saves 200-400MB
 - ✅ **PostgreSQL client only** - No full server saves 100-150MB
 - ✅ **Python/Go cache cleanup** - Language caches cleaned saves 150-300MB
+- ✅ **Single Python environment** - Every Python tool and library lives in `/opt/venv` (`$VIRTUAL_ENV`, already on `PATH`); pipx CLIs use `/opt/venv/pipx`. `/opt/venv3` is kept as a symlink for older scripts
+- ✅ **rusty-hog secret scanners** - `choctaw_hog` (git), `duroc_hog` (files), `berkshire_hog` (S3), `essex_hog` (Confluence), `gottingen_hog` (JIRA), `ankamali_hog` (Google Drive), `hante_hog` (Slack), built from source
 
 #### **Code Quality Improvements**
 

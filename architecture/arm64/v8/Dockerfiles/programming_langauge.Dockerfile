@@ -41,10 +41,11 @@ RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
         build-essential; \
-    # Create optimized virtual environment
-    python -m venv /opt/venv3 --copies; \
+    # Create the single, centralized virtual environment shared by every
+    # Nightingale image and script. Do not create per-tool venvs.
+    python -m venv /opt/venv --copies; \
     # Upgrade pip and install essential tools
-    /opt/venv3/bin/pip install --no-cache-dir --upgrade \
+    /opt/venv/bin/pip install --no-cache-dir --upgrade \
         pip \
         "setuptools>=75.8.0" \
         pipx; \
@@ -163,7 +164,9 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 # Copy language environments from build stages
-COPY --from=python3 /opt/venv3 /opt/venv3
+COPY --from=python3 /opt/venv /opt/venv
+# Backward compatibility: older scripts and images referenced /opt/venv3.
+RUN ln -sfn /opt/venv /opt/venv3
 COPY --from=python3 /usr/local/lib/ /usr/local/lib/
 COPY --from=python3 /usr/local/bin/ /usr/local/bin/
 COPY --from=go-builder /usr/local/go /usr/local/go
@@ -174,11 +177,16 @@ RUN update-alternatives --install /usr/bin/java java /usr/lib/jvm/java-21-openjd
     update-alternatives --install /usr/bin/javac javac /usr/lib/jvm/java-21-openjdk-arm64/bin/javac 1
 
 # Set environment variables for all languages
-ENV PYTHON3="/opt/venv3/bin/python" \
+# VIRTUAL_ENV is the one Python environment for the whole project. pipx keeps
+# each CLI tool isolated, but under the same root with entry points on PATH.
+ENV VIRTUAL_ENV="/opt/venv" \
+    PYTHON3="/opt/venv/bin/python" \
+    PIPX_HOME="/opt/venv/pipx" \
+    PIPX_BIN_DIR="/opt/venv/bin" \
     GOROOT="/usr/local/go" \
     GOPATH="/root/go" \
     JAVA_HOME="/usr/lib/jvm/java-21-openjdk-arm64"
-ENV PATH="/opt/venv3/bin:$GOPATH/bin:$GOROOT/bin:$JAVA_HOME/bin:$PATH"
+ENV PATH="${VIRTUAL_ENV}/bin:$GOPATH/bin:$GOROOT/bin:$JAVA_HOME/bin:$PATH"
 
 # Install Node.js via NVM and expose node/npm globally
 RUN set -eux; \

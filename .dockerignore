@@ -69,4 +69,11 @@ docker-compose*.yml
 *.so
 *.dylib
 *.bin
+
+# Prebuilt ELF tools must not be vendored into binary/ (they were removed for
+# CVE-2024-45337 in xray's golang.org/x/crypto). ttyd is built from source and
+# findomain is downloaded by configuration/cve-mitigation/install-findomain.sh.
+binary/xray
+binary/ttyd
+binary/findomain
 # testing.Dockerfile

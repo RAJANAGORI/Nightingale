@@ -80,9 +80,13 @@ ENV TOOLS_WEB_VAPT=/home/tools_web_vapt \
     METASPLOIT_CONFIG=/home/metasploit_config \
     METASPLOIT_TOOL=/home/metasploit \
     SHELLS=/home/.shells \
-    GOPATH=/home/go
+    GOPATH=/home/go \
+    VIRTUAL_ENV=/opt/venv \
+    PIPX_HOME=/opt/venv/pipx \
+    PIPX_BIN_DIR=/opt/venv/bin
 
-ENV PATH="${PATH}:/home/.local/bin:${BINARIES}:/home/go/bin:${TOOLS_NETWORK_VAPT}/neo4j/bin"
+# /opt/venv is the single Python environment for every tool and script.
+ENV PATH="${VIRTUAL_ENV}/bin:${PATH}:/home/.local/bin:${BINARIES}:/home/go/bin:${TOOLS_NETWORK_VAPT}/neo4j/bin"
 
 COPY --from=web_vapt ${TOOLS_WEB_VAPT} ${TOOLS_WEB_VAPT}
 COPY --from=web_vapt ${GREP_PATTERNS} ${GREP_PATTERNS}
@@ -107,10 +111,13 @@ RUN set -eux; \
     rm -f ${SHELLS}/python-install-modules.sh
 
 WORKDIR ${BINARIES}
+# binary/ holds launcher scripts only. Prebuilt ELF tools (xray, ttyd, findomain)
+# were removed: a later `rm` cannot drop them from the COPY layer, and xray
+# embedded golang.org/x/crypto v0.0.0-2021 (CVE-2024-45337). ttyd is built
+# below; findomain is installed in the final stage. .dockerignore blocks them.
 COPY binary/ ${BINARIES}
 
 RUN set -eux; \
-    rm -f ${BINARIES}/ttyd ${BINARIES}/xray ${BINARIES}/findomain; \
     chmod +x ${BINARIES}/*; \
     mv ${BINARIES}/* /usr/local/bin/
 
@@ -124,6 +131,15 @@ WORKDIR ${METASPLOIT_TOOL}
 COPY --chmod=644 configuration/msf-configuration/scripts/db.sql .
 COPY --chmod=755 configuration/msf-configuration/scripts/init.sh /usr/local/bin/init.sh
 COPY --chmod=600 configuration/msf-configuration/conf/database.yml ${METASPLOIT_CONFIG}/metasploit-framework/config/
+
+## rusty-hog stage: newrelic/rusty-hog secret scanners (choctaw_hog, duroc_hog, ...)
+## built from source on the programming image so they link the final image's libs.
+FROM programming AS rusty-hog-builder
+
+ARG RUSTY_HOG_REV=9da595ad204f017cff576ffac5bce7f2bed1be2f
+
+COPY --chmod=755 configuration/scripts/build-rusty-hog.sh /tmp/build-rusty-hog.sh
+RUN RUSTY_HOG_REV="${RUSTY_HOG_REV}" /tmp/build-rusty-hog.sh /opt/rusty-hog
 
 ## Final stage: programming overlay, then the security/rebuild pass
 FROM metasploit AS final
@@ -166,8 +182,9 @@ RUN set -eux; \
     find ${TOOLS_WEB_VAPT} ${TOOLS_OSINT} ${TOOLS_MOBILE_VAPT} ${TOOLS_NETWORK_VAPT} ${TOOLS_RED_TEAMING} ${TOOLS_FORENSICS} ${WORDLIST} -name ".git" -type d -exec rm -rf {} + 2>/dev/null || true;
 
 COPY --from=programming /usr/local /usr/local
-COPY --from=programming /opt/venv3 /opt/venv3
+COPY --from=programming /opt/venv /opt/venv
 COPY --from=programming /usr/local/go /home/go
+COPY --from=rusty-hog-builder /opt/rusty-hog/bin/ /usr/local/bin/
 
 RUN set -eux; \
     chmod +x /usr/local/bin/debian-apt-security.sh /usr/local/bin/pip-security-upgrade.sh; \
